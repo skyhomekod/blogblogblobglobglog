@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>editar sea2004</title>
+<style>
+body{max-width:640px;margin:0 auto;padding:16px;background:#000;color:#ddd;font:15px/1.45 "Courier New",monospace}
+h2{color:#c90;font-size:18px;margin-top:30px}
+input,textarea,select,button{box-sizing:border-box;font:inherit;padding:6px;margin:3px 0;max-width:100%}
+input[type=text],input[type=date],textarea,select{width:100%}
+textarea{min-height:130px}
+button{cursor:pointer}
+#save{width:100%;background:#c90;border:0;font-weight:700;padding:12px;margin-top:30px}
+.pic{border-bottom:1px solid #555;padding:8px 0}
+</style>
+</head>
+<body>
+<h1>editar sea2004</h1>
+<p>1. escreva aqui.<br>2. foto nova? suba ela primeiro na pasta pics/ do github.<br>3. clique em "baixar posts.js" (no fim da página).<br>4. no github: Add file &gt; Upload files, arraste o posts.js, Commit changes.<br>espere uns minutos e atualize o site. fechar esta página sem baixar perde o que você escreveu.</p>
+
+<h2>posts</h2>
+<select id="list"></select>
+<button id="new">+ novo post</button> <button id="del">apagar este post</button>
+<input type="date" id="date">
+<input type="text" id="title" placeholder="título">
+<textarea id="text" placeholder="texto"></textarea>
+<input type="text" id="pic" placeholder="foto (opcional): pics/nome.jpg">
+
+<h2>about</h2>
+<textarea id="about"></textarea>
+
+<h2>pictures</h2>
+<div id="pics"></div>
+<button id="addpic">+ nova foto</button>
+
+<h2>música</h2>
+<input type="text" id="songname" placeholder="nome da música (aparece embaixo do disco)">
+<p>arquivo .mp3 ou link direto que termina em .mp3. link do spotify/youtube não toca.</p>
+<input type="text" id="song" placeholder="songs/song.mp3">
+<input type="file" id="songfile" accept=".mp3,audio/mpeg">
+<div id="songmsg"></div>
+
+<h2>capa do disco</h2>
+<p>arquivo, link de imagem, ou link de música do youtube / spotify / soundcloud.</p>
+<input type="text" id="cover" placeholder="pics/cover.jpg">
+<button id="getcover">pegar capa do link</button>
+<input type="file" id="coverfile" accept="image/*">
+<div id="covermsg"></div>
+<img id="preview" alt="" style="width:120px;height:120px;object-fit:cover;border-radius:50%">
+
+<button id="save">baixar posts.js</button>
+
+<script src="posts.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const make = (tag, props) => Object.assign(document.createElement(tag), props);
+if (typeof POSTS === "undefined") {
+  document.body.textContent = "não consegui ler o posts.js. deixe o editar.html na mesma pasta que ele.";
+  throw new Error("posts.js");
+}
+const posts = POSTS.map(p => ({ ...p })), pics = PICS.map(p => ({ ...p }));
+const fields = ["date", "title", "text", "pic"];
+const today = () => new Date().toLocaleDateString("sv");
+let i = 0, dirty = false;
+
+function show() {
+  if (!posts.length) posts.push({ date: today(), title: "", text: "", pic: "" });
+  $("list").replaceChildren(...posts.map((p, n) => make("option", { value: n, textContent: p.date + " " + (p.title || "(sem título)") })));
+  $("list").value = i;
+  fields.forEach(f => $(f).value = posts[i][f] || "");
+}
+fields.forEach(f => $(f).oninput = () => {
+  posts[i][f] = $(f).value; dirty = true;
+  $("list").options[i].textContent = posts[i].date + " " + (posts[i].title || "(sem título)");
+});
+$("list").onchange = () => { i = +$("list").value; show(); };
+$("new").onclick = () => { posts.unshift({ date: today(), title: "", text: "", pic: "" }); i = 0; dirty = true; show(); };
+$("del").onclick = () => { if (confirm("apagar este post?")) { posts.splice(i, 1); i = 0; dirty = true; show(); } };
+
+function showPics() {
+  $("pics").replaceChildren(...pics.map((p, n) => {
+    const box = make("div", { className: "pic" });
+    ["src", "caption"].forEach(k => box.append(make("input", { type: "text", value: p[k] || "", placeholder: k === "src" ? "pics/nome.jpg" : "legenda", oninput: e => { p[k] = e.target.value; dirty = true; } })));
+    box.append(make("button", { textContent: "tirar", onclick: () => { pics.splice(n, 1); dirty = true; showPics(); } }));
+    return box;
+  }));
+}
+$("addpic").onclick = () => { pics.unshift({ src: "pics/", caption: "" }); dirty = true; showPics(); };
+
+$("about").value = ABOUT;
+$("about").oninput = () => dirty = true;
+
+const download = (blob, name) => {
+  const a = make("a", { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+};
+const preview = src => $("preview").src = src || $("cover").value || "pics/cover.jpg";
+$("song").value = typeof SONG !== "undefined" ? SONG : "songs/song.mp3";
+$("cover").value = typeof COVER !== "undefined" ? COVER : "pics/cover.jpg";
+preview();
+$("songname").value = typeof SONG_NAME !== "undefined" ? SONG_NAME : "";
+$("songname").oninput = () => dirty = true;
+$("song").oninput = () => {
+  dirty = true;
+  $("songmsg").textContent = /youtu\.?be|spotify|soundcloud/i.test($("song").value) ? "esse link não toca. use um arquivo .mp3." : "";
+};
+$("cover").oninput = () => { dirty = true; preview(); };
+
+// files get a new name each time so visitors never see the old cached one
+$("songfile").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!/\.mp3$/i.test(file.name)) { $("songmsg").textContent = "precisa ser .mp3"; return; }
+  const name = "song-" + Date.now() + ".mp3";
+  download(file, name);
+  $("song").value = "songs/" + name; dirty = true;
+  $("songmsg").textContent = "baixei " + name + ". suba esse arquivo na pasta songs/ e depois o posts.js.";
+};
+$("coverfile").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    // square crop, 400px
+    const c = make("canvas", { width: 400, height: 400 }), side = Math.min(img.width, img.height);
+    c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 400, 400);
+    const name = "cover-" + Date.now() + ".jpg";
+    c.toBlob(b => {
+      download(b, name);
+      $("cover").value = "pics/" + name; dirty = true; preview(URL.createObjectURL(b));
+      $("covermsg").textContent = "baixei " + name + ". suba esse arquivo na pasta pics/ e depois o posts.js.";
+    }, "image/jpeg", .9);
+  };
+  img.onerror = () => $("covermsg").textContent = "não consegui abrir essa imagem.";
+  img.src = URL.createObjectURL(file);
+};
+$("getcover").onclick = async () => {
+  const link = $("cover").value.trim();
+  const yt = link.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/))([\w-]{11})/);
+  const api = /open\.spotify\.com/.test(link) ? "https://open.spotify.com/oembed?url=" :
+    /soundcloud\.com/.test(link) ? "https://soundcloud.com/oembed?format=json&url=" : "";
+  try {
+    let url = yt && "https://i.ytimg.com/vi/" + yt[1] + "/mqdefault.jpg";
+    if (!url && api) url = (await (await fetch(api + encodeURIComponent(link))).json()).thumbnail_url;
+    if (!url) throw 0;
+    $("cover").value = url; dirty = true; preview();
+    $("covermsg").textContent = "capa encontrada.";
+  } catch {
+    $("covermsg").textContent = "não consegui pegar a capa. salve a imagem e use o botão de arquivo.";
+  }
+};
+
+$("save").onclick = () => {
+  const j = v => JSON.stringify(v, null, 2);
+  const out = "// gerado pelo editar.html\nconst POSTS = " + j(posts.filter(p => p.title || p.text || p.pic)) +
+    ";\n\nconst PICS = " + j(pics.filter(p => p.src && p.src !== "pics/")) +
+    ";\n\nconst ABOUT = " + j($("about").value) + ";\n\nconst ABOUT_PIC = " + j(ABOUT_PIC) +
+    ";\n\nconst SONG = " + j($("song").value.trim()) + ";\n\nconst SONG_NAME = " + j($("songname").value.trim()) + ";\n\nconst COVER = " + j($("cover").value.trim()) + ";\n";
+  const a = make("a", { href: URL.createObjectURL(new Blob([out], { type: "text/javascript" })), download: "posts.js" });
+  document.body.append(a); a.click(); a.remove(); dirty = false;
+};
+onbeforeunload = e => { if (dirty) e.preventDefault(); };
+show(); showPics();
+</script>
+</body>
+</html>
