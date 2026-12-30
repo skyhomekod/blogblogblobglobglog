@@ -1,0 +1,19 @@
+POSTAR / EDITAR
+1. abra SEUDOMINIO/editar.html
+2. escreva, clique em "baixar posts.js"
+3. no github (seu repo): Add file > Upload files > arraste o posts.js > Commit changes
+   o nome tem q ser exatamente posts.js (se baixou "posts (1).js", renomeie)
+4. espere uns minutos e atualize o site (ctrl+F5)
+
+FOTOS
+entre na pasta pics/ no github > Add file > Upload files > Commit.
+no editor escreva pics/nome.jpg. maiuscula/minuscula importa, sem espacos.
+
+MUSICA
+use o editar.html (musica e capa). se escolher arquivo, suba o arquivo baixado em songs/ ou pics/, depois o posts.js.
+
+TITULO DO TOPO E MENU
+ficam no index.html (procure por "Vault Of Anxiety"). no github, clique no arquivo e no lapis.
+
+SELF HOST DEPOIS
+copie a pasta inteira pro servidor. o site eh so arquivo, sem banco de dados.
